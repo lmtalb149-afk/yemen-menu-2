@@ -2,11 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Bell,
-  Check,
   CheckCircle2,
   ClipboardList,
   Crown,
-  ExternalLink,
   KeyRound,
   LogOut,
   PlusCircle,
@@ -41,7 +39,6 @@ interface OwnerPageProps {
   onAuthSuccess: () => void;
   onLogout: () => void;
   onNavigate: (path: string) => void;
-  onEnterRestaurant: (restaurant: Restaurant) => void;
 }
 
 type OwnerSection = 'hub' | 'restaurants' | 'create' | 'password';
@@ -50,7 +47,6 @@ export const OwnerPage: React.FC<OwnerPageProps> = ({
   isAuthenticated,
   onAuthSuccess,
   onLogout,
-  onEnterRestaurant,
 }) => {
   const { showToast } = useToast();
 
@@ -160,23 +156,16 @@ export const OwnerPage: React.FC<OwnerPageProps> = ({
     [notifications]
   );
 
-  const handleApprove = async (rest: Restaurant) => {
-    setActionId(rest.id);
-    try {
-      await approveRestaurant(rest);
-      showToast('تم القبول');
-    } catch {
-      showToast('تعذر قبول المطعم', 'error');
-    } finally {
-      setActionId(null);
-    }
-  };
-
   const handleRenew = async (rest: Restaurant) => {
     setActionId(rest.id);
     try {
-      await renewRestaurant(rest);
-      showToast('تم التجديد');
+      if (rest.status !== 'نشط') {
+        await approveRestaurant(rest);
+        showToast('تم تفعيل وتجديد الاشتراك');
+      } else {
+        await renewRestaurant(rest);
+        showToast('تم التجديد');
+      }
     } catch {
       showToast('تعذر تجديد الاشتراك', 'error');
     } finally {
@@ -453,7 +442,7 @@ export const OwnerPage: React.FC<OwnerPageProps> = ({
                 <div>
                   <h2 className="text-xl font-extrabold text-[#0F2A1D]">كل المطاعم</h2>
                   <p className="text-xs text-neutral-500 mt-1">
-                    قبول، تجديد، حذف، والدخول المباشر لأي مطعم ({stats.total} مطعم)
+                    عرض قائمة المطاعم وتجديد أو إلغاء الاشتراكات ({stats.total} مطعم)
                   </p>
                 </div>
               </button>
@@ -653,17 +642,6 @@ export const OwnerPage: React.FC<OwnerPageProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {!isActive && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleApprove(rest)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer disabled:opacity-60 min-h-[40px]"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>قبول / تفعيل</span>
-                          </button>
-                        )}
                         <button
                           type="button"
                           disabled={isBusy}
@@ -672,14 +650,6 @@ export const OwnerPage: React.FC<OwnerPageProps> = ({
                         >
                           <RefreshCw className="w-3.5 h-3.5 text-[#C9A227]" />
                           <span>تجديد</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onEnterRestaurant(rest)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#C9A227] text-[#0F2A1D] text-xs font-bold hover:bg-[#d6b137] cursor-pointer min-h-[40px]"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>دخول مطعمه</span>
                         </button>
                         <button
                           type="button"

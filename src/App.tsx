@@ -25,8 +25,6 @@ function AppShell() {
   const [loggedInRestaurant, setLoggedInRestaurant] = useState<Restaurant | null>(
     null
   );
-  const [ownerPreviewRestaurant, setOwnerPreviewRestaurant] =
-    useState<Restaurant | null>(null);
   const [printData, setPrintData] = useState<PrintDocumentData | null>(null);
 
   useEffect(() => {
@@ -53,11 +51,10 @@ function AppShell() {
     : rQueryParam;
   const isCustomerRoute = Boolean(customerRestaurantId);
 
-  const activeRestaurantSession = ownerPreviewRestaurant ?? loggedInRestaurant;
   const isRestaurantDashboardActive =
     !isCustomerRoute &&
     pathname === '/restaurant-login' &&
-    Boolean(activeRestaurantSession);
+    Boolean(loggedInRestaurant);
 
   const isOwnerDashboardActive =
     !isCustomerRoute &&
@@ -100,14 +97,9 @@ function AppShell() {
           onAuthSuccess={() => setOwnerAuthenticated(true)}
           onLogout={() => {
             setOwnerAuthenticated(false);
-            setOwnerPreviewRestaurant(null);
             navigate('/owner-login');
           }}
           onNavigate={navigate}
-          onEnterRestaurant={(rest) => {
-            setOwnerPreviewRestaurant(rest);
-            navigate('/restaurant-login');
-          }}
         />
       );
     }
@@ -115,20 +107,13 @@ function AppShell() {
     if (pathname === '/restaurant-login') {
       return (
         <RestaurantPage
-          restaurant={activeRestaurantSession}
-          isOwnerPreview={Boolean(ownerPreviewRestaurant)}
+          restaurant={loggedInRestaurant}
           onLoginSuccess={(rest) => {
-            setOwnerPreviewRestaurant(null);
             setLoggedInRestaurant(rest);
           }}
           onLogout={() => {
-            setOwnerPreviewRestaurant(null);
             setLoggedInRestaurant(null);
             navigate('/restaurant-login');
-          }}
-          onBackToOwner={() => {
-            setOwnerPreviewRestaurant(null);
-            navigate('/owner-login');
           }}
           onNavigate={navigate}
           onPrint={setPrintData}

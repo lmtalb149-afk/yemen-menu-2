@@ -65,10 +65,8 @@ import { uploadImageAsset } from '../utils/media';
 
 interface RestaurantPageProps {
   restaurant: Restaurant | null;
-  isOwnerPreview?: boolean;
   onLoginSuccess: (restaurant: Restaurant) => void;
   onLogout: () => void;
-  onBackToOwner?: () => void;
   onNavigate: (path: string) => void;
   onPrint: (data: PrintDocumentData) => void;
 }
@@ -86,10 +84,8 @@ const CATEGORY_SUGGESTIONS = [
 
 export const RestaurantPage: React.FC<RestaurantPageProps> = ({
   restaurant,
-  isOwnerPreview = false,
   onLoginSuccess,
   onLogout,
-  onBackToOwner,
   onNavigate,
   onPrint,
 }) => {
@@ -586,15 +582,6 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
               >
                 <ArrowRight className="w-4 h-4" />
                 <span>رجوع لخانات المطعم</span>
-              </button>
-            ) : isOwnerPreview && onBackToOwner ? (
-              <button
-                type="button"
-                onClick={onBackToOwner}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 text-[#C9A227] font-bold text-xs sm:text-sm border border-[#C9A227]/40 hover:bg-white/20 cursor-pointer min-h-[40px]"
-              >
-                <ArrowRight className="w-4 h-4" />
-                <span>رجوع</span>
               </button>
             ) : (
               <button
