@@ -1,0 +1,340 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPhoneId(phone) {
+      return phone is string && phone.size() >= 6 && phone.size() <= 25 && phone.matches('^[0-9+]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWallets(w) {
+      return w is map
+        && w.keys().hasAll(['jeeb', 'oneCash', 'floosak', 'kuraimi', 'jawali'])
+        && w.keys().hasOnly(['jeeb', 'oneCash', 'floosak', 'kuraimi', 'jawali'])
+        && w.jeeb is string && w.jeeb.size() <= 40
+        && w.oneCash is string && w.oneCash.size() <= 40
+        && w.floosak is string && w.floosak.size() <= 40
+        && w.kuraimi is string && w.kuraimi.size() <= 40
+        && w.jawali is string && w.jawali.size() <= 40;
+    }
+
+    function isValidRestaurant(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'ownerName', 'phone', 'plan', 'planLabel', 'planDays',
+          'planPrice', 'status', 'startDate', 'endDate', 'wallets',
+          'menuCount', 'ordersCount', 'invoicesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'ownerName', 'phone', 'plan', 'planLabel', 'planDays',
+          'planPrice', 'status', 'startDate', 'endDate', 'wallets',
+          'menuCount', 'ordersCount', 'invoicesCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25
+        && data.plan in ['free_14', 'month_1', 'months_4', 'year_1']
+        && data.planLabel is string && data.planLabel.size() >= 2 && data.planLabel.size() <= 60
+        && data.planDays is number && data.planDays >= 1 && data.planDays <= 3650
+        && data.planPrice is number && data.planPrice >= 0 && data.planPrice <= 10000000
+        && data.status in ['pending', 'نشط']
+        && data.startDate is string && data.startDate.size() <= 40
+        && data.endDate is string && data.endDate.size() <= 40
+        && isValidWallets(data.wallets)
+        && data.menuCount is number && data.menuCount >= 0
+        && data.ordersCount is number && data.ordersCount >= 0
+        && data.invoicesCount is number && data.invoicesCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRestaurantAuth(data) {
+      return data.keys().hasAll(['phone', 'passwordHash', 'salt', 'updatedAt'])
+        && data.keys().hasOnly(['phone', 'passwordHash', 'salt', 'updatedAt'])
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25
+        && data.passwordHash is string && data.passwordHash.size() >= 16 && data.passwordHash.size() <= 128
+        && data.salt is string && data.salt.size() >= 8 && data.salt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'id', 'restaurantId', 'name', 'price', 'category',
+          'imageUrl', 'available', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'restaurantId', 'name', 'price', 'category',
+          'imageUrl', 'available', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.restaurantId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.price is number && data.price >= 0 && data.price <= 10000000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.imageUrl is string && data.imageUrl.size() <= 250000
+        && data.available is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'restaurantId', 'name', 'phone', 'table', 'pay',
+          'walletName', 'walletNumber', 'items', 'total', 'receiptUrl',
+          'time', 'dateKey', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'restaurantId', 'name', 'phone', 'table', 'pay',
+          'walletName', 'walletNumber', 'items', 'total', 'receiptUrl',
+          'time', 'dateKey', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.restaurantId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25
+        && data.table is string && data.table.size() >= 1 && data.table.size() <= 30
+        && data.pay in ['كاش', 'محفظة']
+        && data.walletName is string && data.walletName.size() <= 60
+        && data.walletNumber is string && data.walletNumber.size() <= 40
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map
+        && data.total is number && data.total >= 0 && data.total <= 50000000
+        && data.receiptUrl is string && data.receiptUrl.size() <= 250000
+        && data.time is string && data.time.size() <= 50
+        && data.dateKey is string && data.dateKey.size() <= 20
+        && data.status in ['جديد', 'تم']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll([
+          'id', 'restaurantId', 'title', 'amount', 'note',
+          'imageUrl', 'time', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'restaurantId', 'title', 'amount', 'note',
+          'imageUrl', 'time', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.restaurantId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && data.note is string && data.note.size() <= 500
+        && data.imageUrl is string && data.imageUrl.size() <= 250000
+        && data.time is string && data.time.size() <= 50
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOwnerNotification(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'restaurantId', 'restaurantName', 'ownerName',
+          'phone', 'planLabel', 'message', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'restaurantId', 'restaurantName', 'ownerName',
+          'phone', 'planLabel', 'message', 'read', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.type == 'new_registration'
+        && isValidId(data.restaurantId)
+        && data.restaurantName is string && data.restaurantName.size() >= 1 && data.restaurantName.size() <= 120
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25
+        && data.planLabel is string && data.planLabel.size() <= 60
+        && data.message is string && data.message.size() <= 300
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOwnerConfig(data) {
+      return data.keys().hasAll(['username', 'passwordHash', 'salt', 'updatedAt'])
+        && data.keys().hasOnly(['username', 'passwordHash', 'salt', 'updatedAt'])
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40
+        && data.passwordHash is string && data.passwordHash.size() >= 16 && data.passwordHash.size() <= 128
+        && data.salt is string && data.salt.size() >= 8 && data.salt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Restaurants collection
+    match /restaurants/{restaurantId} {
+      allow get: if isValidId(restaurantId);
+      allow list: if existing().status in ['pending', 'نشط'];
+      allow create: if isValidId(restaurantId)
+        && isValidRestaurant(incoming())
+        && incoming().id == restaurantId
+        && incoming().menuCount == 0
+        && incoming().ordersCount == 0
+        && incoming().invoicesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(restaurantId)
+        && isValidRestaurant(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startDate', 'endDate', 'plan', 'planLabel', 'planDays', 'planPrice', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['wallets', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['menuCount', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['ordersCount', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['invoicesCount', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['menuCount', 'ordersCount', 'invoicesCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(restaurantId);
+
+      // Isolated credentials document
+      match /private/{docId} {
+        allow get: if isValidId(restaurantId) && docId == 'auth';
+        allow create: if isValidId(restaurantId)
+          && docId == 'auth'
+          && isValidRestaurantAuth(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId)
+          && docId == 'auth'
+          && isValidRestaurantAuth(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['passwordHash', 'salt', 'phone', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && docId == 'auth';
+      }
+
+      // Isolated menu subcollection
+      match /menu/{itemId} {
+        allow get: if isValidId(restaurantId) && isValidId(itemId);
+        allow list: if existing().restaurantId == restaurantId;
+        allow create: if isValidId(restaurantId)
+          && isValidId(itemId)
+          && isValidMenuItem(incoming())
+          && incoming().id == itemId
+          && incoming().restaurantId == restaurantId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+        allow update: if isValidId(restaurantId)
+          && isValidId(itemId)
+          && isValidMenuItem(incoming())
+          && incoming().id == existing().id
+          && incoming().restaurantId == existing().restaurantId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'category', 'imageUrl', 'available', 'updatedAt'])
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+        allow delete: if isValidId(restaurantId)
+          && isValidId(itemId)
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+      }
+
+      // Isolated orders subcollection
+      match /orders/{orderId} {
+        allow get: if isValidId(restaurantId) && isValidId(orderId);
+        allow list: if existing().restaurantId == restaurantId;
+        allow create: if isValidId(restaurantId)
+          && isValidId(orderId)
+          && isValidOrder(incoming())
+          && incoming().id == orderId
+          && incoming().restaurantId == restaurantId
+          && incoming().status == 'جديد'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId))
+          && get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.status == 'نشط';
+        allow update: if isValidId(restaurantId)
+          && isValidId(orderId)
+          && isValidOrder(incoming())
+          && incoming().id == existing().id
+          && incoming().restaurantId == existing().restaurantId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status == 'جديد'
+          && incoming().status == 'تم'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+        allow delete: if isValidId(restaurantId)
+          && isValidId(orderId)
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+      }
+
+      // Isolated invoices subcollection
+      match /invoices/{invoiceId} {
+        allow get: if isValidId(restaurantId) && isValidId(invoiceId);
+        allow list: if existing().restaurantId == restaurantId;
+        allow create: if isValidId(restaurantId)
+          && isValidId(invoiceId)
+          && isValidInvoice(incoming())
+          && incoming().id == invoiceId
+          && incoming().restaurantId == restaurantId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+        allow delete: if isValidId(restaurantId)
+          && isValidId(invoiceId)
+          && exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+      }
+    }
+
+    // Phone uniqueness index
+    match /phoneIndex/{phone} {
+      allow get: if isValidPhoneId(phone);
+      allow create: if isValidPhoneId(phone)
+        && incoming().keys().hasAll(['phone', 'restaurantId', 'createdAt'])
+        && incoming().keys().hasOnly(['phone', 'restaurantId', 'createdAt'])
+        && incoming().phone == phone
+        && isValidId(incoming().restaurantId)
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/phoneIndex/$(phone));
+      allow delete: if isValidPhoneId(phone);
+    }
+
+    // Owner notifications
+    match /ownerNotifications/{notifId} {
+      allow get: if isValidId(notifId);
+      allow list: if existing().type == 'new_registration';
+      allow create: if isValidId(notifId)
+        && isValidOwnerNotification(incoming())
+        && incoming().id == notifId
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/restaurants/$(incoming().restaurantId));
+      allow update: if isValidId(notifId)
+        && isValidOwnerNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().restaurantId == existing().restaurantId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notifId);
+    }
+
+    // Owner config
+    match /ownerConfig/{configId} {
+      allow get: if configId == 'settings';
+      allow create: if configId == 'settings'
+        && isValidOwnerConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if configId == 'settings'
+        && isValidOwnerConfig(incoming())
+        && incoming().username == existing().username
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['passwordHash', 'salt', 'updatedAt']);
+    }
+  }
+}

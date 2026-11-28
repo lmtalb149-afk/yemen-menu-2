@@ -1,0 +1,481 @@
+{
+  "entities": {
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "A restaurant tenant profile and subscription state isolated by restaurantId.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free_14", "month_1", "months_4", "year_1"]
+        },
+        "planLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "planDays": {
+          "type": "number"
+        },
+        "planPrice": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "نشط"]
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "wallets": {
+          "type": "object",
+          "description": "Yemeni mobile wallet numbers for the restaurant"
+        },
+        "menuCount": {
+          "type": "number"
+        },
+        "ordersCount": {
+          "type": "number"
+        },
+        "invoicesCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "ownerName",
+        "phone",
+        "plan",
+        "planLabel",
+        "planDays",
+        "planPrice",
+        "status",
+        "startDate",
+        "endDate",
+        "wallets",
+        "menuCount",
+        "ordersCount",
+        "invoicesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RestaurantAuth": {
+      "title": "RestaurantAuth",
+      "description": "Isolated hashed password credentials for a restaurant.",
+      "type": "object",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["phone", "passwordHash", "salt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A menu product belonging strictly to a single restaurant.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "price": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "restaurantId",
+        "name",
+        "price",
+        "category",
+        "imageUrl",
+        "available",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order belonging strictly to a single restaurant.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25
+        },
+        "table": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "pay": {
+          "type": "string",
+          "enum": ["كاش", "محفظة"]
+        },
+        "walletName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "walletNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "items": {
+          "type": "array",
+          "description": "Ordered items list (max 50 items)"
+        },
+        "total": {
+          "type": "number"
+        },
+        "receiptUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["جديد", "تم"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "restaurantId",
+        "name",
+        "phone",
+        "table",
+        "pay",
+        "walletName",
+        "walletNumber",
+        "items",
+        "total",
+        "receiptUrl",
+        "time",
+        "dateKey",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "An uploaded restaurant expense or supplier invoice isolated by restaurantId.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "restaurantId",
+        "title",
+        "amount",
+        "note",
+        "imageUrl",
+        "time",
+        "createdAt"
+      ]
+    },
+    "PhoneIndex": {
+      "title": "PhoneIndex",
+      "description": "Phone-to-restaurantId uniqueness index.",
+      "type": "object",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25
+        },
+        "restaurantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["phone", "restaurantId", "createdAt"]
+    },
+    "OwnerNotification": {
+      "title": "OwnerNotification",
+      "description": "Notification sent to platform owner on new restaurant registration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["new_registration"]
+        },
+        "restaurantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25
+        },
+        "planLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "restaurantId",
+        "restaurantName",
+        "ownerName",
+        "phone",
+        "planLabel",
+        "message",
+        "read",
+        "createdAt"
+      ]
+    },
+    "OwnerConfig": {
+      "title": "OwnerConfig",
+      "description": "Platform owner authentication credentials.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["username", "passwordHash", "salt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Isolated restaurant documents with subscription and wallet metadata"
+    },
+    "/restaurants/{restaurantId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/RestaurantAuth" },
+      "description": "Isolated hashed credentials per restaurant"
+    },
+    "/restaurants/{restaurantId}/menu/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu items scoped to a single restaurant"
+    },
+    "/restaurants/{restaurantId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders scoped to a single restaurant"
+    },
+    "/restaurants/{restaurantId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Uploaded invoices scoped to a single restaurant"
+    },
+    "/phoneIndex/{phone}": {
+      "schema": { "$ref": "#/entities/PhoneIndex" },
+      "description": "Phone uniqueness lookup index for registration and login"
+    },
+    "/ownerNotifications/{notifId}": {
+      "schema": { "$ref": "#/entities/OwnerNotification" },
+      "description": "Owner notification feed for new registrations"
+    },
+    "/ownerConfig/{configId}": {
+      "schema": { "$ref": "#/entities/OwnerConfig" },
+      "description": "Owner login credentials configuration"
+    }
+  }
+}

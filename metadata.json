@@ -1,0 +1,6 @@
+{
+  "name": "Yemen Menu - منيو المطعم الذكي",
+  "description": "منصة منيو المطعم الذكي للمطاعم اليمنية — منيو إلكتروني بالصور عبر رمز QR، طلبات فورية للطاولات، دفع بالمحافظ اليمنية، وفواتير وتقارير يومية للطباعة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
