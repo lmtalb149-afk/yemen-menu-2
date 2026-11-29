@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CheckCircle2,
   Copy,
+  Download,
+  FileDown,
   MessageCircle,
   Minus,
   Plus,
-  Printer,
   RefreshCw,
   Search,
+  Share2,
   ShoppingBag,
   Trash2,
   Upload,
@@ -24,23 +26,26 @@ import {
   type MenuItem,
   type Order,
   type OrderItem,
-  type PrintDocumentData,
   type Restaurant,
   WALLET_LABELS,
 } from '../types';
 import { formatPrice } from '../utils/dates';
+import {
+  buildWhatsAppInvoiceUrl,
+  downloadInvoicePdf,
+  downloadInvoicePng,
+  getInvoiceCode,
+} from '../utils/invoiceExport';
 import { uploadImageAsset } from '../utils/media';
 
 interface CustomerMenuPageProps {
   restaurantId: string;
   initialTable?: string;
-  onPrint: (data: PrintDocumentData) => void;
 }
 
 export const CustomerMenuPage: React.FC<CustomerMenuPageProps> = ({
   restaurantId,
   initialTable = '',
-  onPrint,
 }) => {
   const { showToast } = useToast();
 
@@ -65,6 +70,7 @@ export const CustomerMenuPage: React.FC<CustomerMenuPageProps> = ({
   const [receiptPreview, setReceiptPreview] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedOrder, setSubmittedOrder] = useState<Order | null>(null);
+  const [exportingType, setExportingType] = useState<'png' | 'pdf' | null>(null);
 
   const tableInputRef = useRef<HTMLInputElement>(null);
   const cartSectionRef = useRef<HTMLElement>(null);
@@ -377,59 +383,148 @@ export const CustomerMenuPage: React.FC<CustomerMenuPageProps> = ({
       {customerHeader}
 
       <div className="max-w-[1440px] mx-auto px-4 py-4 space-y-4">
-        {/* Submitted Printable Customer Invoice Card */}
+        {/* Submitted Customer Invoice Card */}
         {submittedOrder && (
-          <div className="bg-white rounded-[18px] border-2 border-[#C9A227] p-4 sm:p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 mb-4">
+          <div className="bg-white rounded-[18px] border-2 border-[#C9A227] overflow-hidden shadow-sm">
+            {/* Luxury Deep Green Invoice Banner */}
+            <div className="bg-[#0F2A1D] text-white p-4 sm:p-5 border-b-2 border-[#C9A227] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-[#0F2A1D] text-[#C9A227] flex items-center justify-center">
+                <div className="w-11 h-11 rounded-full bg-[#C9A227] text-[#0F2A1D] flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-[#0F2A1D]">
+                  <h2 className="text-lg font-extrabold text-white">
                     تم إرسال طلبك بنجاح!
                   </h2>
-                  <p className="text-xs text-neutral-500">
-                    رقم الفاتورة:{' '}
-                    <span className="font-mono-nums font-bold">
-                      #{submittedOrder.id.slice(-8).toUpperCase()}
-                    </span>{' '}
-                    · طاولة {submittedOrder.table}
+                  <p className="text-xs text-white/80 mt-0.5">
+                    {restaurant.name} · طاولة {submittedOrder.table} · {submittedOrder.time}
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  onPrint({
-                    kind: 'order',
-                    restaurantName: restaurant.name,
-                    order: submittedOrder,
-                    isCustomerCopy: true,
-                  })
-                }
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F2A1D] text-white font-bold text-sm border border-[#C9A227] hover:bg-[#173d2b] cursor-pointer min-h-[44px]"
-              >
-                <Printer className="w-4 h-4 text-[#C9A227]" />
-                <span>طباعة الفاتورة</span>
-              </button>
+
+              <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-[#C9A227]/70 text-center">
+                <div className="text-[11px] font-bold text-[#C9A227]">رقم الفاتورة</div>
+                <div
+                  dir="ltr"
+                  className="text-base font-extrabold font-mono-nums text-white tracking-wider"
+                >
+                  #{getInvoiceCode(submittedOrder.id)}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-1.5 text-sm mb-4">
-              {submittedOrder.items.map((it, i) => (
-                <div key={`${it.id}-${i}`} className="flex justify-between">
-                  <span>
-                    {it.name} × <span className="font-mono-nums">{it.qty}</span>
-                  </span>
-                  <span className="font-bold font-mono-nums">
-                    {formatPrice(it.price * it.qty)}
-                  </span>
+            <div className="p-4 sm:p-6 space-y-4">
+              {/* Customer & Payment Summary Box */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-[#F6F7F9] rounded-xl p-3.5 text-xs border border-neutral-200">
+                <div>
+                  <span className="text-neutral-500 block">رقم الطاولة</span>
+                  <strong className="text-[#0F2A1D] text-sm">{submittedOrder.table}</strong>
                 </div>
-              ))}
-            </div>
-            <div className="flex justify-between items-center pt-3 border-t border-neutral-200 font-extrabold text-base text-[#0F2A1D]">
-              <span>الإجمالي</span>
-              <span className="font-mono-nums">{formatPrice(submittedOrder.total)}</span>
+                <div>
+                  <span className="text-neutral-500 block">الزبون</span>
+                  <strong className="text-[#0F2A1D] text-sm">{submittedOrder.name}</strong>
+                </div>
+                <div>
+                  <span className="text-neutral-500 block">الجوال</span>
+                  <strong className="text-[#0F2A1D] font-mono-nums text-sm">
+                    {submittedOrder.phone}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-neutral-500 block">الدفع</span>
+                  <strong className="text-[#0F2A1D] text-sm">
+                    {submittedOrder.pay === 'محفظة' && submittedOrder.walletName
+                      ? `محفظة (${submittedOrder.walletName})`
+                      : submittedOrder.pay}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Itemized List */}
+              <div className="space-y-2 text-sm">
+                {submittedOrder.items.map((it, i) => (
+                  <div
+                    key={`${it.id}-${i}`}
+                    className="flex items-center justify-between py-1.5 border-b border-dashed border-neutral-200 last:border-b-0"
+                  >
+                    <span className="font-semibold text-[#0F2A1D]">
+                      {it.name} × <span className="font-mono-nums">{it.qty}</span>
+                    </span>
+                    <span className="font-bold font-mono-nums text-[#0F2A1D]">
+                      {formatPrice(it.price * it.qty)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Total Row */}
+              <div className="flex justify-between items-center p-3.5 rounded-xl bg-[#0F2A1D] text-white font-extrabold text-base border border-[#C9A227]">
+                <span>الإجمالي</span>
+                <span className="font-mono-nums text-[#C9A227] text-lg">
+                  {formatPrice(submittedOrder.total)}
+                </span>
+              </div>
+
+              {/* 3 Customer Action Buttons: PNG, WhatsApp Share, PDF */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={exportingType !== null}
+                  onClick={async () => {
+                    setExportingType('png');
+                    try {
+                      await downloadInvoicePng(restaurant.name, submittedOrder);
+                      showToast('تم حفظ الفاتورة كصورة PNG');
+                    } catch {
+                      showToast('تعذر حفظ صورة الفاتورة', 'error');
+                    } finally {
+                      setExportingType(null);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#0F2A1D] text-white font-bold text-sm border border-[#C9A227] hover:bg-[#173d2b] cursor-pointer disabled:opacity-60 min-h-[46px]"
+                >
+                  <Download className="w-4 h-4 text-[#C9A227]" />
+                  <span>
+                    {exportingType === 'png'
+                      ? 'جاري تجهيز الصورة...'
+                      : 'حفظ الفاتورة كصورة'}
+                  </span>
+                </button>
+
+                <a
+                  href={buildWhatsAppInvoiceUrl(restaurant.name, submittedOrder)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#C9A227] text-[#0F2A1D] font-extrabold text-sm hover:bg-[#d8b136] transition-colors min-h-[46px]"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>مشاركة الفاتورة واتساب</span>
+                </a>
+
+                <button
+                  type="button"
+                  disabled={exportingType !== null}
+                  onClick={async () => {
+                    setExportingType('pdf');
+                    try {
+                      await downloadInvoicePdf(restaurant.name, submittedOrder);
+                      showToast('تم تحميل الفاتورة بصيغة PDF');
+                    } catch {
+                      showToast('تعذر تحميل ملف PDF', 'error');
+                    } finally {
+                      setExportingType(null);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#F6F7F9] text-[#0F2A1D] font-bold text-sm border border-[#0F2A1D]/25 hover:bg-neutral-200/70 cursor-pointer disabled:opacity-60 min-h-[46px]"
+                >
+                  <FileDown className="w-4 h-4 text-[#0F2A1D]" />
+                  <span>
+                    {exportingType === 'pdf'
+                      ? 'جاري تجهيز PDF...'
+                      : 'تحميل PDF'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         )}

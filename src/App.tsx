@@ -124,7 +124,6 @@ function AppShell() {
         <CustomerMenuPage
           restaurantId={customerRestaurantId}
           initialTable={customerTable}
-          onPrint={setPrintData}
         />
       );
     }
