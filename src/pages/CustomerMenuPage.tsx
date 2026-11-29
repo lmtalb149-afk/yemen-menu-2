@@ -33,11 +33,13 @@ import { uploadImageAsset } from '../utils/media';
 
 interface CustomerMenuPageProps {
   restaurantId: string;
+  initialTable?: string;
   onPrint: (data: PrintDocumentData) => void;
 }
 
 export const CustomerMenuPage: React.FC<CustomerMenuPageProps> = ({
   restaurantId,
+  initialTable = '',
   onPrint,
 }) => {
   const { showToast } = useToast();
@@ -54,7 +56,7 @@ export const CustomerMenuPage: React.FC<CustomerMenuPageProps> = ({
 
   // Cart & Order state
   const [cart, setCart] = useState<OrderItem[]>([]);
-  const [table, setTable] = useState('');
+  const [table, setTable] = useState(() => initialTable.trim());
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [payMethod, setPayMethod] = useState<'كاش' | 'محفظة'>('كاش');
@@ -100,6 +102,12 @@ export const CustomerMenuPage: React.FC<CustomerMenuPageProps> = ({
       unsubMenu();
     };
   }, [restaurantId, loadRestaurant]);
+
+  useEffect(() => {
+    if (initialTable.trim()) {
+      setTable(initialTable.trim());
+    }
+  }, [initialTable]);
 
   const handleRefresh = async () => {
     setRefreshing(true);

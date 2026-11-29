@@ -17,9 +17,56 @@ import {
   type Restaurant,
 } from './types';
 
+function parseRouteState(fullUrl: string) {
+  const hashIdx = fullUrl.indexOf('#');
+  const beforeHash = hashIdx >= 0 ? fullUrl.slice(0, hashIdx) : fullUrl;
+  const rawHash = hashIdx >= 0 ? fullUrl.slice(hashIdx + 1) : '';
+
+  const [rawPathname, rawSearch = ''] = beforeHash.split('?');
+  const searchParams = new URLSearchParams(rawSearch);
+
+  let hashPathname = '';
+  let hashSearch = '';
+  if (rawHash) {
+    if (rawHash.startsWith('/')) {
+      const [hp, hs = ''] = rawHash.split('?');
+      hashPathname = hp;
+      hashSearch = hs;
+    } else if (rawHash.includes('?')) {
+      const [hp, hs = ''] = rawHash.split('?');
+      hashPathname = hp.startsWith('/') ? hp : `/${hp}`;
+      hashSearch = hs;
+    } else {
+      hashSearch = rawHash;
+    }
+  }
+  const hashParams = new URLSearchParams(hashSearch);
+
+  const pathname =
+    hashPathname && hashPathname !== '/' ? hashPathname : rawPathname || '/';
+
+  const getParam = (key: string) =>
+    (searchParams.get(key) ?? hashParams.get(key) ?? '').trim();
+
+  const restaurantFromQuery = getParam('restaurant') || getParam('r');
+  const restaurantFromPath = pathname.startsWith('/r/')
+    ? decodeURIComponent(pathname.slice(3).split('/')[0] || '')
+    : '';
+  const customerRestaurantId = restaurantFromQuery || restaurantFromPath;
+  const customerTable = getParam('table') || getParam('t');
+  const planParam = (getParam('plan') || null) as PlanKey | null;
+
+  return {
+    pathname,
+    customerRestaurantId,
+    customerTable,
+    planParam,
+  };
+}
+
 function AppShell() {
   const [currentUrl, setCurrentUrl] = useState<string>(
-    () => window.location.pathname + window.location.search
+    () => window.location.pathname + window.location.search + window.location.hash
   );
   const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
   const [loggedInRestaurant, setLoggedInRestaurant] = useState<Restaurant | null>(
@@ -28,27 +75,33 @@ function AppShell() {
   const [printData, setPrintData] = useState<PrintDocumentData | null>(null);
 
   useEffect(() => {
-    const handlePop = () => {
-      setCurrentUrl(window.location.pathname + window.location.search);
+    const handleRouteChange = () => {
+      setCurrentUrl(
+        window.location.pathname + window.location.search + window.location.hash
+      );
     };
-    window.addEventListener('popstate', handlePop);
-    return () => window.removeEventListener('popstate', handlePop);
+    window.addEventListener('popstate', handleRouteChange);
+    window.addEventListener('hashchange', handleRouteChange);
+    return () => {
+      window.removeEventListener('popstate', handleRouteChange);
+      window.removeEventListener('hashchange', handleRouteChange);
+    };
   }, []);
 
   const navigate = useCallback((nextPath: string) => {
     window.history.pushState({}, '', nextPath);
-    setCurrentUrl(nextPath);
+    setCurrentUrl(
+      window.location.pathname + window.location.search + window.location.hash
+    );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const [pathname, searchString = ''] = currentUrl.split('?');
-  const searchParams = new URLSearchParams(searchString);
-  const planParam = searchParams.get('plan') as PlanKey | null;
-  const rQueryParam = searchParams.get('r')?.trim() || '';
-
-  const customerRestaurantId = pathname.startsWith('/r/')
-    ? decodeURIComponent(pathname.slice(3).split('/')[0] || '')
-    : rQueryParam;
+  const {
+    pathname,
+    customerRestaurantId,
+    customerTable,
+    planParam,
+  } = parseRouteState(currentUrl);
   const isCustomerRoute = Boolean(customerRestaurantId);
 
   const isRestaurantDashboardActive =
@@ -70,6 +123,7 @@ function AppShell() {
       return (
         <CustomerMenuPage
           restaurantId={customerRestaurantId}
+          initialTable={customerTable}
           onPrint={setPrintData}
         />
       );

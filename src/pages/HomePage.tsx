@@ -102,7 +102,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
     try {
       const list = await listActiveRestaurants();
       if (list.length === 1) {
-        onNavigate(`/r/${list[0].id}`);
+        onNavigate(`/?restaurant=${encodeURIComponent(list[0].id)}`);
         return;
       }
       setActiveRestaurants(list);
@@ -491,7 +491,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                     type="button"
                     onClick={() => {
                       setPickerOpen(false);
-                      onNavigate(`/r/${rest.id}`);
+                      onNavigate(`/?restaurant=${encodeURIComponent(rest.id)}`);
                     }}
                     className="w-full text-right p-4 rounded-[14px] border border-neutral-200 hover:border-[#C9A227] hover:bg-[#F6F7F9] flex items-center justify-between gap-3 transition-colors cursor-pointer"
                   >

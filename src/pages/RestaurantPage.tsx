@@ -6,6 +6,7 @@ import {
   Bell,
   Check,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   LayoutDashboard,
@@ -110,6 +111,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
   const [wallets, setWallets] = useState<WalletsMap>(
     restaurant?.wallets ?? { ...EMPTY_WALLETS }
   );
+  const [qrTable, setQrTable] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
@@ -214,13 +216,17 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
     return () => clearInterval(interval);
   }, [rid, refreshAllData]);
 
-  // Unique QR URL per restaurant
+  // Unique QR URL per restaurant (root URL + query params, no /r/ path)
   const menuUrl = useMemo(() => {
     if (!activeRest) return '';
-    return `${window.location.origin}/r/${activeRest.id}?p=${encodeURIComponent(
-      activeRest.phone
+    const base = `${window.location.origin}/?restaurant=${encodeURIComponent(
+      activeRest.id
     )}`;
-  }, [activeRest]);
+    const cleanTable = qrTable.trim();
+    return cleanTable
+      ? `${base}&table=${encodeURIComponent(cleanTable)}`
+      : base;
+  }, [activeRest, qrTable]);
 
   useEffect(() => {
     if (!menuUrl) return;
@@ -235,6 +241,30 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(''));
   }, [menuUrl]);
+
+  const handleDownloadQr = async () => {
+    if (!activeRest || !menuUrl) return;
+    try {
+      const freshQr = await QRCode.toDataURL(menuUrl, {
+        width: 600,
+        margin: 2,
+        color: {
+          dark: '#0F2A1D',
+          light: '#FFFFFF',
+        },
+      });
+      const link = document.createElement('a');
+      const tableSuffix = qrTable.trim() ? `-table-${qrTable.trim()}` : '';
+      link.href = freshQr;
+      link.download = `qr-${activeRest.id}${tableSuffix}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('تم تحميل صورة QR بالرابط الجديد');
+    } catch {
+      showToast('تعذر تحميل صورة QR', 'error');
+    }
+  };
 
   // Today stats
   const todayStats = useMemo(() => {
@@ -1443,9 +1473,22 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
             <h1 className="text-2xl font-extrabold text-[#0F2A1D] mb-1">
               QR المطعم الخاص
             </h1>
-            <p className="text-xs text-neutral-500 mb-6">
+            <p className="text-xs text-neutral-500 mb-4">
               هذا الرمز والرابط معزول ومخصص لمطعم {activeRest.name} فقط
             </p>
+
+            <div className="mb-4">
+              <label className="block text-xs font-bold text-[#0F2A1D] mb-1.5">
+                رقم الطاولة (اختياري لإنشاء QR مخصص لطاولة محددة)
+              </label>
+              <input
+                type="text"
+                value={qrTable}
+                onChange={(e) => setQrTable(e.target.value)}
+                placeholder="مثال: 5 أو اتركه فارغاً لرابط المنيو العام"
+                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-sm min-h-[44px]"
+              />
+            </div>
 
             <div className="flex flex-col items-center text-center p-5 rounded-[14px] bg-[#F6F7F9] border border-neutral-200 mb-6">
               {qrDataUrl ? (
@@ -1473,6 +1516,16 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={!qrDataUrl}
+                onClick={() => void handleDownloadQr()}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 text-white font-bold text-sm hover:bg-emerald-800 cursor-pointer disabled:opacity-60 min-h-[46px]"
+              >
+                <Download className="w-4 h-4" />
+                <span>تحميل QR</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -1505,11 +1558,12 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
 
               <button
                 type="button"
-                onClick={() =>
-                  onNavigate(
-                    `/r/${activeRest.id}?p=${encodeURIComponent(activeRest.phone)}`
-                  )
-                }
+                onClick={() => {
+                  const query = qrTable.trim()
+                    ? `/?restaurant=${encodeURIComponent(activeRest.id)}&table=${encodeURIComponent(qrTable.trim())}`
+                    : `/?restaurant=${encodeURIComponent(activeRest.id)}`;
+                  onNavigate(query);
+                }}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-neutral-300 text-[#0F2A1D] font-bold text-sm hover:bg-neutral-100 cursor-pointer min-h-[46px]"
               >
                 <ExternalLink className="w-4 h-4" />
